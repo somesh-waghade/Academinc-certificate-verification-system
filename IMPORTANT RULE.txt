@@ -1,0 +1,60 @@
+🔥 IMPORTANT RULE
+
+👉 Every time after restart / new terminal:
+
+./network.sh up
+source envVar.sh
+setGlobals
+
+🔶 STEP 1: Start network again
+cd ~/fabric-samples/test-network
+./network.sh up
+
+🔶 STEP 2: Verify again
+docker ps
+
+🔶 STEP 3: Set environment again
+export FABRIC_CFG_PATH=$PWD/../config/
+source ./scripts/envVar.sh
+setGlobals 1
+
+🔶 STEP 4: Issue Certificate (University)
+setGlobals 1
+peer chaincode invoke -o localhost:7050 \
+--ordererTLSHostnameOverride orderer.example.com \
+--tls --cafile $ORDERER_CA \
+-C mychannel1 -n cert \
+--peerAddresses localhost:7051 \
+--tlsRootCertFiles $PEER0_ORG1_CA \
+--peerAddresses localhost:9051 \
+--tlsRootCertFiles $PEER0_ORG2_CA \
+--waitForEvent \
+-c '{"function":"IssueCertificate","Args":["cert1","my_degree_data","Prashant"]}'
+
+🔶 STEP 4: Verify (Student / Company)
+setGlobals 2
+peer chaincode query -C mychannel1 -n cert \
+-c '{"Args":["VerifyCertificate","cert1","my_degree_data"]}'
+
+🔶 STEP 5: Tampered Check
+peer chaincode query -C mychannel1 -n cert \
+-c '{"Args":["VerifyCertificate","cert1","fake_data"]}'
+
+🔶 STEP 6: Revoke Certificate
+setGlobals 1
+peer chaincode invoke -o localhost:7050 \
+--ordererTLSHostnameOverride orderer.example.com \
+--tls --cafile $ORDERER_CA \
+-C mychannel1 -n cert \
+--peerAddresses localhost:7051 \
+--tlsRootCertFiles $PEER0_ORG1_CA \
+--peerAddresses localhost:9051 \
+--tlsRootCertFiles $PEER0_ORG2_CA \
+--waitForEvent \
+-c '{"function":"RevokeCertificate","Args":["cert1"]}'
+
+🔶 STEP 7: Verify After Revoke
+setGlobals 2
+peer chaincode query -C mychannel1 -n cert \
+-c '{"Args":["VerifyCertificate","cert1","my_degree_data"]}'
+
